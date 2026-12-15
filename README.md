@@ -57,7 +57,12 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 ```
 
-7. Создаем учетную запись для административной панели:
+7. Открываем публичный доступ к загруженным файлам:
+```bash
+docker compose exec app php artisan storage:link
+```
+
+8. Создаем учетную запись для административной панели:
 ```bash
 docker compose exec app php artisan make:filament-user
 ```
