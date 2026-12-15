@@ -44,22 +44,27 @@ docker compose up -d --build
 
 4. Устанавливаем зависимости:
 ```bash
-docker exec laravel_app composer install
+docker compose exec app composer install
 ```
 
 5. Генерируем ключ приложения:
 ```bash
-docker exec laravel_app php artisan key:generate
+docker compose exec app php artisan key:generate
 ```
 
 6. Выполняем миграции базы данных:
 ```bash
-docker exec laravel_app php artisan migrate
+docker compose exec app php artisan migrate
 ```
 
-7. Создаем учетную запись для административной панели:
+7. Открываем публичный доступ к загруженным файлам:
 ```bash
-docker exec laravel_app php artisan make:filament-user
+docker compose exec app php artisan storage:link
+```
+
+8. Создаем учетную запись для административной панели:
+```bash
+docker compose exec app php artisan make:filament-user
 ```
 
 ---

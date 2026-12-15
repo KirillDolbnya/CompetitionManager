@@ -1,22 +1,30 @@
-FROM php:8.3-fpm-bookworm AS builder
+FROM php:8.3-fpm-alpine AS base
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
-    unzip \
-    zip \
-    libicu-dev \
-    libzip-dev \
-    libpng-dev \
-    libjpeg62-turbo-dev \
-    libfreetype6-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) zip intl gd \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/download/2.13.4/install-php-extensions /usr/local/bin/
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+RUN apk add --no-cache \
+    curl \
+    mysql-client \
+    tzdata \
+    && install-php-extensions \
+        zip \
+        intl \
+        gd \
+        bcmath \
+        pcntl \
+        opcache \
+        pdo_mysql
 
 WORKDIR /var/www
+
+FROM base AS builder
+
+RUN apk add --no-cache \
+    zip \
+    unzip \
+    git \
+    && install-php-extensions \
+    @composer
 
 COPY composer.json composer.lock ./
 
@@ -28,37 +36,16 @@ RUN composer install \
     --no-cache \
     --optimize-autoloader
 
-FROM php:8.3-fpm-bookworm AS production
+COPY . /var/www
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    unzip \
-    zip \
-    libicu-dev \
-    libzip-dev \
-    libpng-dev \
-    libjpeg62-turbo-dev \
-    libfreetype6-dev \
-    libonig-dev \
-    libcurl4-openssl-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) \
-        mbstring exif intl gd bcmath opcache pcntl zip curl pdo_mysql \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+RUN composer dump-autoload --optimize --no-scripts
 
-WORKDIR /var/www
+FROM base AS production
 
-COPY . .
-
-COPY --from=builder /var/www/vendor ./vendor
-
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-RUN composer dump-autoload --optimize --no-scripts && rm /usr/bin/composer
+COPY --from=builder --chown=www-data:www-data /var/www/ /var/www
 
 COPY .docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
 COPY .docker/php/conf.d/php.prod.ini /usr/local/etc/php/conf.d/php.prod.ini
-
-RUN chown -R www-data:www-data /var/www
 
 USER www-data
 
