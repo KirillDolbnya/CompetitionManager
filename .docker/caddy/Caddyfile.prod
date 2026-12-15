@@ -1,0 +1,19 @@
+{$APP_URL} {
+    root * /var/www/public
+
+    encode zstd gzip
+
+    @hidden {
+        path */.*
+    }
+    respond @hidden 404
+
+    @static {
+        path *.css *.js *.png *.svg *.jpg *.jpeg *.webp *.woff *.woff2
+    }
+    header @static Cache-Control "public, max-age=31536000, immutable"
+
+    php_fastcgi app:9000
+
+    file_server
+}
