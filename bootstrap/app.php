@@ -2,6 +2,7 @@
 
 use App\Jobs\SendCompetitionNotifications;
 use App\Models\Competition;
+use App\Models\VkUser;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -42,6 +43,19 @@ return Application::configure(basePath: dirname(__DIR__))
                     SendCompetitionNotifications::dispatch($competition);
                 });
         })->dailyAt('21:00');
+
+        $schedule->call(function () {
+           Competition::whereDate('end_at', today()->subDay())
+                ->with('competitionNotifications')
+                ->get()
+                ->each(function (Competition $competition) {
+                    $competitionNotifications = $competition->competitionNotifications;
+                    $userIds = $competitionNotifications->where('competition_id', $competition->id)->pluck('vk_user_id')->values()->all();
+
+                    VkUser::query()->whereIn('id', $userIds)->update(['state' => null]);
+                });
+
+        })->daily();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

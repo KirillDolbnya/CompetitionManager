@@ -37,4 +37,9 @@ class Competition extends Model
     {
         return $this->hasMany(Category::class);
     }
+
+    public function competitionNotifications(): HasMany
+    {
+        return $this->hasMany(CompetitionNotification::class, 'competition_id');
+    }
 }
