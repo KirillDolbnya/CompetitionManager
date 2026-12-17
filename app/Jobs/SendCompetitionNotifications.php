@@ -42,7 +42,7 @@ class SendCompetitionNotifications implements ShouldQueue
 
         CompetitionNotification::query()
             ->where('competition_id', $competitionId)
-            ->where('status', 'pending')
+            ->where('status','pending')
             ->with('vkUser')
             ->chunkById(100, function ($notifications) use ($competitionName, $keyboard, $vkApiClient) {
                 foreach ($notifications as $notification) {
@@ -58,10 +58,6 @@ class SendCompetitionNotifications implements ShouldQueue
                         $notification->update([
                             'status' => 'sent',
                             'sent_at' => now(),
-                        ]);
-
-                        $user->update([
-                            'state' => null
                         ]);
                     }catch (\Throwable $exception){
                         $notification->update([

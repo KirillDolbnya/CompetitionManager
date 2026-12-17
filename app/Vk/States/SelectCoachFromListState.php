@@ -4,6 +4,7 @@ namespace App\Vk\States;
 
 use App\Enums\VkBotState;
 use App\Repositories\CoachRepository;
+use App\Repositories\VkUserRepository;
 use App\Vk\Bot;
 use App\Vk\Builders\KeyboardBuilder;
 use App\Vk\Builders\OutputBuilder;
@@ -22,12 +23,18 @@ class SelectCoachFromListState implements StateInterface
         private readonly KeyboardBuilder $keyboardBuilder,
         private readonly OutputBuilder $outputBuilder,
         private readonly CoachRepository $coachRepository,
+        private readonly VkUserRepository $vkUserRepository
     )
     {
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function enter(DialogContext $context, StateManager $stateManager): void
     {
+        $user = $context->getUser();
+        $this->vkUserRepository->editState($user, VkBotState::SELECT_COACH);
     }
 
     public function execute(DialogContext $context, StateManager $stateManager): void

@@ -3,6 +3,7 @@
 namespace App\Vk\Middleware;
 
 use App\Repositories\CompetitionRepository;
+use App\Repositories\VkUserRepository;
 use App\Vk\Bot;
 use App\Vk\Builders\KeyboardBuilder;
 use App\Vk\Context\DialogContext;
@@ -18,7 +19,7 @@ class EnsureCompetitionExists
     {
     }
 
-    public function handle(DialogContext $context, \Closure $next)
+    public function handle(DialogContext $context, \Closure $next): ?\Closure
     {
         $currentCompetition = $this->competitionRepository->getCurrentCompetition();
         $keyboard = $this->keyboardBuilder
@@ -26,15 +27,13 @@ class EnsureCompetitionExists
             ->build();
 
         if (!$currentCompetition) {
-            $context->cleanUserState();
-
             $this->bot->sendMessage(
                 '⚠️ В данный момент нет активных соревнований, бот отдыхает!',
                 $context->getUserId(),
                 $keyboard
             );
 
-            return;
+            return null;
         }
 
         $context->setCompetition($currentCompetition);

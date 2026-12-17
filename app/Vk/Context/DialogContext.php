@@ -58,7 +58,7 @@ class DialogContext
         return $this->user->vk_id;
     }
 
-    public function getUserState(): ?string
+    public function getUserState(): ?VkBotState
     {
         return $this->user->state;
     }

@@ -15,16 +15,20 @@ class StateManager
        private readonly DialogContext $context
     )
     {
-        $state = VkBotState::tryFrom($context->getUserState());
+        $state = $context->getUserState() ?? VkBotState::START;
 
-        $this->state = app($state?->getClass() ?? StartState::class);
+        $this->state = app($state->getClass());
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function handle(): void
     {
         $command = $this->context->getCommand();
+        $userState = $this->context->getUserState()->value ?? null;
 
-        if ($command !== null && $this->context->getUserState() !== $command) {
+        if ($command !== null && $userState !== $command) {
             $state = VkBotState::find($command);
 
             if ($state !== null) {
@@ -41,10 +45,11 @@ class StateManager
         $this->state->execute($this->context, $this);
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function changeState(VkBotState $state): void
     {
-        $this->context->setUserState($state);
-
         $this->state = app($state->getClass());
 
         $this->state->enter($this->context, $this);

@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Enums\VkBotState;
 use App\Models\VkUser;
 
 class VkUserRepository
@@ -13,11 +14,16 @@ class VkUserRepository
         ]);
     }
 
-    public function editState(int $id, string $state): VkUser
+    public function editState(VkUser $user, VkBotState $state): VkUser
     {
-        $user = VkUser::where('vk_id', $id)->firstOrFail();
-
         $user->update(['state' => $state]);
+
+        return $user;
+    }
+
+    public function clearState(VkUser $user): VkUser
+    {
+        $user->update(['state' => null]);
 
         return $user;
     }
