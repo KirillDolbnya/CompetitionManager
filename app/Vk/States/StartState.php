@@ -2,6 +2,7 @@
 
 namespace App\Vk\States;
 
+use App\Enums\VkBotState;
 use App\Repositories\CompetitionNotificationRepository;
 use App\Repositories\VkUserRepository;
 use App\Vk\Bot;
@@ -11,6 +12,7 @@ use App\Vk\StateManager;
 use App\Vk\States\Interface\StateInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class StartState implements StateInterface
 {
@@ -23,47 +25,53 @@ class StartState implements StateInterface
     {
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function enter(DialogContext $context, StateManager $stateManager): void
     {
-        $competition = $context->getCompetition();
+        DB::transaction(function () use ($context, $stateManager) {
+            $competition = $context->getCompetition();
 
-        $attachment = Cache::get("attachment_{$competition->id}");
+            $attachment = Cache::get("attachment_{$competition->id}");
 
-        if ($attachment === null) {
-            $imageName = $competition->image_path;
-            $localPath = storage_path('app/public/' . $imageName);
+            if ($attachment === null) {
+                $imageName = $competition->image_path;
+                $localPath = storage_path('app/public/' . $imageName);
 
-            $attachment = $this->bot->uploadImage($localPath, $context->getUserId());
+                $attachment = $this->bot->uploadImage($localPath, $context->getUserId());
 
-            if ($attachment) {
-                $endAt = Carbon::parse($competition->end_at)->endOfDay();
+                if ($attachment) {
+                    $endAt = Carbon::parse($competition->end_at)->endOfDay();
 
-                Cache::put("attachment_{$competition->id}", $attachment, $endAt);
+                    Cache::put("attachment_{$competition->id}", $attachment, $endAt);
+                }
             }
-        }
 
-        $user = $this->vkUserRepository->getByVkId($context->getUserId());
+            $user = $context->getUser();
+            $user = $this->vkUserRepository->editState($user, VkBotState::START, $competition->id);
 
-        $this->competitionNotificationRepository->firstOrCreate($competition->id, $user->id);
+            $this->competitionNotificationRepository->firstOrCreate($competition->id, $user->id);
 
-        $message = "🏆 Добро пожаловать на {$competition->name} соревнования";
+            $message = "🏆 Добро пожаловать на {$competition->name} соревнования";
 
-        $this->bot->sendMessage(
-            $message,
-            $context->getUserId(),
-            $this->keyboardBuilder
-                ->textButton('🔍 Искать спортсмена', 'search_player', 'secondary')
-                ->textButton('🔐️ Тренерский доступ', 'enter_password', 'secondary')
-                ->build(),
-            $attachment ?? '',
-        );
+            $this->bot->sendMessage(
+                $message,
+                $context->getUserId(),
+                $this->keyboardBuilder
+                    ->textButton('🔍 Искать спортсмена', 'search_player', 'secondary')
+                    ->textButton('🔐️ Тренерский доступ', 'enter_password', 'secondary')
+                    ->build(),
+                $attachment ?? '',
+            );
+        });
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function execute(DialogContext $context, StateManager $stateManager): void
     {
-        $this->bot->sendMessage(
-            '⚠️ Выберете действие',
-            $context->getUserId(),
-        );
+        $this->enter($context, $stateManager);
     }
 }

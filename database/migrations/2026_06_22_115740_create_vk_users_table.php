@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('vk_id')->unique();
             $table->string('state')->nullable();
+            $table->foreignId('competition_id')->nullable()->constrained()->nullOnDelete();
             $table->timestamps();
         });
     }

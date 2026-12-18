@@ -2,17 +2,20 @@
 
 namespace App\Jobs;
 
+use App\Enums\CompetitionNotificationStatus;
 use App\Models\Competition;
 use App\Models\CompetitionNotification;
 use App\Vk\Builders\KeyboardBuilder;
 use App\Vk\VkApiClient;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
-class SendCompetitionNotifications implements ShouldQueue
+class SendCompetitionNotifications implements ShouldQueue, ShouldBeUnique
 {
     use Queueable, Dispatchable, SerializesModels;
 
@@ -25,8 +28,14 @@ class SendCompetitionNotifications implements ShouldQueue
     {
     }
 
+    public function uniqueId(): string
+    {
+        return 'vk-notification-' . $this->competition->id;
+    }
+
     /**
      * Execute the job.
+     * @throws \Throwable
      */
     public function handle(
         VkApiClient $vkApiClient,
@@ -42,7 +51,8 @@ class SendCompetitionNotifications implements ShouldQueue
 
         CompetitionNotification::query()
             ->where('competition_id', $competitionId)
-            ->where('status', 'pending')
+            ->where('status',CompetitionNotificationStatus::PENDING)
+            ->where('sent_at', null)
             ->with('vkUser')
             ->chunkById(100, function ($notifications) use ($competitionName, $keyboard, $vkApiClient) {
                 foreach ($notifications as $notification) {
@@ -56,16 +66,12 @@ class SendCompetitionNotifications implements ShouldQueue
                         );
 
                         $notification->update([
-                            'status' => 'sent',
+                            'status' => CompetitionNotificationStatus::SENT,
                             'sent_at' => now(),
-                        ]);
-
-                        $user->update([
-                            'state' => null
                         ]);
                     }catch (\Throwable $exception){
                         $notification->update([
-                            'status' => 'failed',
+                            'status' => CompetitionNotificationStatus::FAILED,
                         ]);
 
                         Log::error($exception->getMessage(),[

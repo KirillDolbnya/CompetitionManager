@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
@@ -36,5 +37,15 @@ class Competition extends Model
     public function categories(): HasMany
     {
         return $this->hasMany(Category::class);
+    }
+
+    public function competitionNotifications(): HasMany
+    {
+        return $this->hasMany(CompetitionNotification::class, 'competition_id');
+    }
+
+    public function vkUser(): HasMany
+    {
+        return $this->hasMany(VkUser::class, 'competition_id');
     }
 }

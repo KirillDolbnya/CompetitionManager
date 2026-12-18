@@ -4,6 +4,7 @@ namespace App\Vk\States;
 
 use App\Enums\VkBotState;
 use App\Repositories\CoachRepository;
+use App\Repositories\VkUserRepository;
 use App\Vk\Bot;
 use App\Vk\Builders\KeyboardBuilder;
 use App\Vk\Builders\OutputBuilder;
@@ -12,6 +13,7 @@ use App\Vk\StateManager;
 use App\Vk\States\Interface\StateInterface;
 use App\Vk\States\Traits\HasChunkedSending;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class SearchCoachState implements StateInterface
 {
@@ -22,21 +24,30 @@ class SearchCoachState implements StateInterface
         private readonly KeyboardBuilder $keyboardBuilder,
         private readonly OutputBuilder $outputBuilder,
         private readonly CoachRepository $coachRepository,
+        private readonly VkUserRepository $vkUserRepository
     )
     {
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function enter(DialogContext $context, StateManager $stateManager): void
     {
-        $message = "📝 Введите фио тренера";
+        DB::transaction(function () use ($context, $stateManager) {
+            $message = "📝 Введите фио тренера";
 
-        $this->bot->sendMessage(
-            $message,
-            $context->getUserId(),
-            $this->keyboardBuilder
-                ->textButton('◀️ Назад', 'start', 'secondary')
-                ->build(),
-        );
+            $this->bot->sendMessage(
+                $message,
+                $context->getUserId(),
+                $this->keyboardBuilder
+                    ->textButton('◀️ Назад', 'start', 'secondary')
+                    ->build(),
+            );
+
+            $user = $context->getUser();
+            $this->vkUserRepository->editState($user, VkBotState::SEARCH_COACH);
+        });
     }
 
     public function execute(DialogContext $context, StateManager $stateManager): void

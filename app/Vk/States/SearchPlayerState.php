@@ -5,6 +5,7 @@ namespace App\Vk\States;
 use App\Enums\VkBotState;
 use App\Models\Player;
 use App\Repositories\PlayerRepository;
+use App\Repositories\VkUserRepository;
 use App\Vk\Bot;
 use App\Vk\Builders\KeyboardBuilder;
 use App\Vk\Builders\OutputBuilder;
@@ -12,6 +13,7 @@ use App\Vk\Context\DialogContext;
 use App\Vk\StateManager;
 use App\Vk\States\Interface\StateInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class SearchPlayerState implements StateInterface
 {
@@ -21,21 +23,30 @@ class SearchPlayerState implements StateInterface
         private readonly KeyboardBuilder $keyboardBuilder,
         private readonly OutputBuilder $outputBuilder,
         private readonly PlayerRepository $playerRepository,
+        private readonly VkUserRepository $vkUserRepository,
     )
     {
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function enter(DialogContext $context, StateManager $stateManager): void
     {
-        $message = '📝 Введите ФИО спортсмена';
+        DB::transaction(function () use ($context, $stateManager) {
+            $message = '📝 Введите ФИО спортсмена';
 
-        $this->bot->sendMessage(
-            $message,
-            $context->getUserId(),
-            $this->keyboardBuilder
-                ->textButton('◀️ Назад', 'start', 'secondary')
-                ->build(),
-        );
+            $this->bot->sendMessage(
+                $message,
+                $context->getUserId(),
+                $this->keyboardBuilder
+                    ->textButton('◀️ Назад', 'start', 'secondary')
+                    ->build(),
+            );
+
+            $user = $context->getUser();
+            $this->vkUserRepository->editState($user, VkBotState::SEARCH_PLAYER);
+        });
     }
 
     public function execute(DialogContext $context, StateManager $stateManager): void
@@ -70,7 +81,6 @@ class SearchPlayerState implements StateInterface
             );
 
             $stateManager->changeState(VkBotState::MENU);
-            return;
         }else{
             $message = '👥 Выберите спортсмена';
             $keyboard = $this->buildMultiplePlayersKeyboard($players);
@@ -82,7 +92,6 @@ class SearchPlayerState implements StateInterface
             );
 
             $stateManager->changeState(vkBotState::SELECT_PLAYER);
-            return;
         }
     }
 

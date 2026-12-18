@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('competition_notifications', function (Blueprint $table) {
             $table->id();
             $table->foreignId('competition_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('vk_user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('vk_user_id')->constrained('vk_users', 'id')->cascadeOnDelete();
             $table->string('status');
             $table->dateTime('sent_at')->nullable();
             $table->timestamps();

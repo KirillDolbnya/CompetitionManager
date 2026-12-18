@@ -21,23 +21,28 @@ class VkApiClient
 
     /**
      * @throws VkApiException
-     * @throws RandomException
-     * @throws ConnectionException
      */
     public function sendMessage(string $message, int $peerId, array $keyboard = [], string $attachment = ''): void
     {
-        $this->post('messages.send', [
-            'peer_id' => $peerId,
-            'message' => $message,
-            'random_id' => random_int(1, PHP_INT_MAX),
-            'keyboard' => json_encode($keyboard, JSON_UNESCAPED_UNICODE),
-            'attachment' => $attachment,
-        ]);
+        try {
+            $response = $this->post('messages.send', [
+                'peer_id' => $peerId,
+                'message' => $message,
+                'random_id' => random_int(1, PHP_INT_MAX),
+                'keyboard' => json_encode($keyboard, JSON_UNESCAPED_UNICODE),
+                'attachment' => $attachment,
+            ]);
+
+            if (!isset($response['response']) || !is_int($response['response'])) {
+                throw new VkApiException('Invalid response data');
+            }
+        }catch (RandomException $e) {
+            throw new VkApiException('Random int exception', 0, $e);
+        }
     }
 
     /**
      * @throws VkApiException
-     * @throws ConnectionException
      */
     public function uploadImage(string $localPath, int $peerId): ?string
     {
@@ -49,7 +54,7 @@ class VkApiClient
             throw new VkApiException('Invalid upload response from VK');
         }
 
-        $saved = $this->saveImage($upload['photo'], $upload['server'], $upload['hash'],);
+        $saved = $this->saveImage($upload['photo'], $upload['server'], $upload['hash']);
 
         $photo = $saved['response'][0] ?? null;
 
@@ -58,7 +63,6 @@ class VkApiClient
 
     /**
      * @throws VkApiException
-     * @throws ConnectionException
      */
     private function getUploadUrl(int $peerId): string
     {
@@ -71,7 +75,6 @@ class VkApiClient
 
     /**
      * @throws VkApiException
-     * @throws ConnectionException
      */
     private function saveImage(string $photo, string $server, string $hash): array
     {
@@ -84,35 +87,44 @@ class VkApiClient
 
     /**
      * @throws VkApiException
-     * @throws ConnectionException
      */
     private function get(string $method, array $params = []): array
     {
-        return $this->request(
-            Http::get(
+        try {
+            $response =  Http::get(
                 "https://api.vk.com/method/{$method}",
                 $this->credentials($params)
-            )
+            );
+        }catch (ConnectionException $e) {
+            throw new VkApiException('Connection error', 0, $e);
+        }
+
+        return $this->request(
+            $response
         );
     }
 
     /**
      * @throws VkApiException
-     * @throws ConnectionException
      */
     private function post(string $method, array $params = []): array
     {
-        return $this->request(
-            Http::asForm()->post(
+        try {
+            $response = Http::asForm()->post(
                 "https://api.vk.com/method/{$method}",
                 $this->credentials($params)
-            )
+            );
+        }catch (ConnectionException $e) {
+            throw new VkApiException('Connection error', 0, $e);
+        }
+
+        return $this->request(
+            $response
         );
     }
 
     /**
      * @throws VkApiException
-     * @throws ConnectionException
      */
     private function upload(string $url, string $path): array
     {
@@ -120,13 +132,17 @@ class VkApiClient
             throw new VkApiException("File not found: {$path}");
         }
 
-        return $this->request(
-            Http::attach(
+        try {
+            $response = Http::attach(
                 'photo',
                 file_get_contents($path),
                 basename($path)
-            )->post($url)
-        );
+            )->post($url);
+        }catch (ConnectionException $e) {
+            throw new VkApiException('Connection error', 0, $e);
+        }
+
+        return $this->request($response);
     }
 
     /**
@@ -145,8 +161,12 @@ class VkApiClient
                 );
             }
 
+            if (!is_array($data)){
+                throw new VkApiException('Invalid response data');
+            }
+
             return $data;
-        } catch (RequestException|ConnectionException $e) {
+        } catch (RequestException $e) {
             throw new VkApiException('VK request failed', 0, $e);
         }
     }

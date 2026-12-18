@@ -2,33 +2,34 @@
 
 namespace App\Services;
 
+use App\DTO\VkEventDTO;
 use App\Exceptions\VkApiException;
 use App\Repositories\VkUserRepository;
+use App\Vk\Bot;
 use App\Vk\Context\DialogContext;
 use App\Vk\Middleware\EnsureCompetitionExists;
 use App\Vk\StateManager;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Facades\Log;
+use Random\RandomException;
 
 class VkService
 {
     public function __construct(
-        private readonly VkUserRepository $vkUserRepository
+        private readonly VkUserRepository $vkUserRepository,
+        private readonly Bot $bot,
     )
     {
     }
 
-    public function handle(VkEventService $event): void
+    public function handle(VkEventDTO $vkEventDTO): void
     {
         try {
-            if (!$event->getPeerId()){
-                return;
-            }
-
-            $vkUser = $this->vkUserRepository->firstOrCreate($event->getPeerId());
+            $vkUser = $this->vkUserRepository->firstOrCreate($vkEventDTO->fromId);
 
             $context = new DialogContext(
-                event: $event,
+                vkEventDTO: $vkEventDTO,
                 user: $vkUser,
             );
 
@@ -42,11 +43,22 @@ class VkService
 
         }catch (VKApiException $e){
             Log::error('VK API error', [
-                'user_id' => $event->getPeerId(),
+                'user_id' => $vkEventDTO->fromId,
                 'message' => $e->getMessage(),
                 'code' => $e->getCode(),
                 'exception' => $e,
             ]);
+
+            try {
+                $this->bot->sendMessage('Не удалось обработать запрос. Попробуйте позже', $vkUser->vk_id);
+            }catch (VKApiException $e){
+                Log::error('Send message', [
+                    'user_id' => $vkEventDTO->fromId,
+                    'message' => $e->getMessage(),
+                    'code' => $e->getCode(),
+                    'exception' => $e,
+                ]);
+            }
         }
     }
 }

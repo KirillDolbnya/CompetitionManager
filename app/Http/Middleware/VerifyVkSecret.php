@@ -8,6 +8,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class VerifyVkSecret
 {
+    public function __construct(
+        private readonly string $secret
+    )
+    {
+    }
+
     /**
      * Handle an incoming request.
      *
@@ -15,9 +21,7 @@ class VerifyVkSecret
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $secret = config('services.vk.secret');
-
-        if ($request->input('secret') !== $secret) {
+        if ($request->input('secret') !== $this->secret) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
