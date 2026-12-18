@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CompetitionNotificationStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +15,10 @@ class CompetitionNotification extends Model
         'vk_user_id',
         'status',
         'sent_at'
+    ];
+
+    protected $casts = [
+        'status' => CompetitionNotificationStatus::class,
     ];
 
     public function competition(): BelongsTo
