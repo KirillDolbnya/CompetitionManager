@@ -8,6 +8,7 @@ enum DisciplineType: string
     case SPARRING = 'спарринг';
     case POWER = 'сила удара';
     case TECH = 'спецтехника';
+    case SPEED = 'скоростное набивание';
 
     public static function values(): array
     {

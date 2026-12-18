@@ -25,9 +25,10 @@ class CompetitionImport implements ToCollection
     * @param Collection $collection
     */
 
-    private const COL_TYPE = 0;
-    private const COL_PLAYER_NAME = 1;
-    private const COL_COACH_NAME = 9;
+    private const int INDEX_CATEGORY = 0;
+    private const int INDEX_PLAYER_NUMBER = 0;
+    private const int INDEX_PLAYER_NAME = 1;
+    private const int INDEX_COACH_NAME = 9;
 
     private array $errors = [];
     private Discipline|null $currentDiscipline = null;
@@ -43,7 +44,10 @@ class CompetitionImport implements ToCollection
     {
     }
 
-    public function collection(Collection $collection)
+    /**
+     * @throws \Throwable
+     */
+    public function collection(Collection $collection): void
     {
         DB::transaction(function () use ($collection) {
             foreach ($collection as $rowNumber => $item) {
@@ -62,12 +66,20 @@ class CompetitionImport implements ToCollection
 
     private function isCategoryRow(mixed $item): bool
     {
-        return !is_int($item[self::COL_TYPE]) && !empty($item[self::COL_TYPE]);
+      if ($item[self::INDEX_CATEGORY] !== null && is_string($item[self::INDEX_CATEGORY]) && $item->skip(1)->every(fn($value) => $value === null)) {
+          return true;
+      }
+
+        return false;
     }
 
     private function isPlayerRow(mixed $item): bool
     {
-        return !empty($item[self::COL_PLAYER_NAME]) && is_int($item[self::COL_TYPE]);
+        if (is_int($item[self::INDEX_PLAYER_NUMBER]) && ($item[self::INDEX_PLAYER_NAME] !== null || $item[self::INDEX_COACH_NAME] !== null)) {
+            return true;
+        }
+
+        return false;
     }
 
     private function isValidFullName(mixed $fullName): bool
@@ -89,22 +101,28 @@ class CompetitionImport implements ToCollection
         $rowErrors = [];
         $rowNumber += 1;
 
-        $this->currentDiscipline = null;
         $this->currentCategory = null;
+        $this->currentDiscipline = null;
 
-        $categoryFullName = trim($item[self::COL_TYPE]);
+        $categoryFullName = trim($item[self::INDEX_CATEGORY]);
 
         preg_match('/^\d+/', $categoryFullName, $match);
         $code = $match[0] ?? null;
 
-        if (!$code) return;
-
         $disciplineName = null;
-        foreach (DisciplineType::values() as $label) {
-            if (stripos($categoryFullName, $label) !== false) {
-                $disciplineName = $label;
-                break;
+        $disciplineFound = [];
+
+        foreach (DisciplineType::cases() as $discipline) {
+            $expectDiscipline = mb_stripos($categoryFullName, $discipline->value);
+
+            if ($expectDiscipline !== false) {
+                $disciplineFound[$expectDiscipline] = $discipline->value;
             }
+        }
+
+        if (!empty($disciplineFound)) {
+            ksort($disciplineFound);
+            $disciplineName = reset($disciplineFound);
         }
 
         $categoryNumber = $code[1] ?? null;
@@ -143,8 +161,8 @@ class CompetitionImport implements ToCollection
         $rowErrors = [];
         $rowNumber += 1;
 
-        $coachName = $item[self::COL_COACH_NAME] ?? '';
-        $playerName = $item[self::COL_PLAYER_NAME] ?? '';
+        $coachName = $item[self::INDEX_COACH_NAME] ?? '';
+        $playerName = $item[self::INDEX_PLAYER_NAME] ?? '';
 
         if (!$this->isValidFullName($coachName)) {
             $rowErrors[] = "Строка {$rowNumber}: некорректное ФИО тренера";
@@ -152,11 +170,6 @@ class CompetitionImport implements ToCollection
         if (!$this->isValidFullName($playerName)) {
             $rowErrors[] = "Строка {$rowNumber}: некорректное ФИО спортсмена";
         }
-
-//        if(!empty($rowErrors) || !$this->currentDiscipline || !$this->currentCategory) {
-//            $this->errors = array_merge($this->errors, $rowErrors);
-//            return;
-//        }
 
         if (!empty($rowErrors)) {
             $this->errors = array_merge($this->errors, $rowErrors);
