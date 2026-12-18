@@ -59,13 +59,6 @@ class CreateCompetition extends CreateRecord
 
            $this->form->getComponent('file_path')?->state(null);
 
-//           Notification::make()
-//               ->title('Эксель файл содержит ошибки')
-//               ->body(view('filament.notifications.import-errors', ['errors' => $exception->errors()]))
-//               ->danger()
-//               ->persistent()
-//               ->send();
-
            $this->importErrors = $exception->errors();
 
            $this->mountAction('excelErrorsModal');

@@ -3,8 +3,9 @@
 namespace App\Filament\Resources\Competitions\Schemas;
 
 use App\Models\Competition;
+use Carbon\Carbon;
 use Closure;
-use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -52,10 +53,11 @@ class CompetitionForm
                             ])
                             ->maxSize(1024)
                             ->required(),
-                        DatePicker::make('start_at')
+                        DateTimePicker::make('start_at')
                             ->label('Начало соревнований')
                             ->required()
                             ->minDate(now()->startOfDay())
+                            ->timezone('Europe/Moscow')
                             ->rules([
                                 fn (Get $get): Closure => function (string $attribute, $value, Closure $fail) use ($get) {
                                     $hasOverlap = Competition::query()
@@ -70,9 +72,15 @@ class CompetitionForm
                             ])
                             ->before('end_at'),
 
-                        DatePicker::make('end_at')
+                        DateTimePicker::make('end_at')
                             ->label('Конец соревнований')
                             ->required()
+                            ->timezone('Europe/Moscow')
+                            ->minDate(function (Get $get): ?Carbon {
+                                $start = $get('start_at');
+
+                                return $start ? Carbon::parse($start)->addHour() : null;
+                            })
                             ->after('start_at'),
                     ]),
             ]);

@@ -3,6 +3,9 @@
 use App\Jobs\SendCompetitionNotifications;
 use App\Models\Competition;
 use App\Models\VkUser;
+use App\Services\CompetitionCleanupService;
+use App\Services\CompetitionNotificationService;
+use App\Services\ResetUserStagesService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,42 +23,23 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withSchedule(function (Schedule $schedule): void {
-        $schedule->call(function () {
-           Competition::where('cleanup_at', '<=', now())
-               ->get()
-               ->each(function (Competition $competition) {
-                   if ($competition->file_path){
-                        Storage::disk('public')->delete($competition->file_path);
-                   }
+        $schedule->call(CompetitionCleanupService::class)
+            ->daily()
+            ->timezone('Europe/Moscow')
+            ->name('competition_cleanup')
+            ->withoutOverlapping();
 
-                   if ($competition->image_path){
-                       Storage::disk('public')->delete($competition->image_path);
-                   }
+        $schedule->call(CompetitionNotificationService::class)
+            ->everyTenMinutes()
+            ->timezone('Europe/Moscow')
+            ->name('competition_notification')
+            ->withoutOverlapping();
 
-                   $competition->delete();
-               });
-        })->daily();
-
-        $schedule->call(function () {
-            Competition::whereDate('end_at', today())
-                ->get()
-                ->each(function (Competition $competition) {
-                    SendCompetitionNotifications::dispatch($competition);
-                });
-        })->dailyAt('21:00');
-
-        $schedule->call(function () {
-           Competition::whereDate('end_at', today()->subDay())
-                ->with('competitionNotifications')
-                ->get()
-                ->each(function (Competition $competition) {
-                    $competitionNotifications = $competition->competitionNotifications;
-                    $userIds = $competitionNotifications->where('competition_id', $competition->id)->pluck('vk_user_id')->values()->all();
-
-                    VkUser::query()->whereIn('id', $userIds)->update(['state' => null]);
-                });
-
-        })->daily();
+        $schedule->call(ResetUserStagesService::class)
+            ->everyTenMinutes()
+            ->timezone('Europe/Moscow')
+            ->name('competition_stage_clear')
+            ->withoutOverlapping();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

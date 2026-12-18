@@ -17,10 +17,9 @@ return new class extends Migration
             $table->string('description')->nullable();
             $table->string('image_path');
             $table->string('file_path');
-            $table->date('start_at');
-            $table->date('end_at');
+            $table->timestamp('start_at');
+            $table->timestamp('end_at');
             $table->timestamp('cleanup_at');
-            $table->timestamp('notified_at')->nullable();
             $table->timestamps();
         });
     }

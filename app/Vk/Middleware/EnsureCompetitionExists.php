@@ -21,12 +21,15 @@ class EnsureCompetitionExists
 
     public function handle(DialogContext $context, \Closure $next): ?\Closure
     {
-        $currentCompetition = $this->competitionRepository->getCurrentCompetition();
-        $keyboard = $this->keyboardBuilder
-            ->textButton('Начать', 'start', 'primary')
-            ->build();
+        $now = now();
 
-        if (!$currentCompetition) {
+        $currentCompetition = $this->competitionRepository->getCurrentCompetition($now);
+
+        if ($currentCompetition === null) {
+            $keyboard = $this->keyboardBuilder
+                ->textButton('Начать', 'start', 'primary')
+                ->build();
+
             $this->bot->sendMessage(
                 '⚠️ В данный момент нет активных соревнований, бот отдыхает!',
                 $context->getUserId(),
