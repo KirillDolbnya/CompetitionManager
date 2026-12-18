@@ -28,6 +28,15 @@ class StateManager
         $command = $this->context->getCommand();
         $userState = $this->context->getUserState()->value ?? null;
 
+        $user = $this->context->getUser();
+        $competition = $this->context->getCompetition();
+
+        if ($user->competition_id !== $competition->id) {
+            $this->changeState(VkBotState::START);
+
+            return;
+        }
+
         if ($command !== null && $userState !== $command) {
             $state = VkBotState::find($command);
 

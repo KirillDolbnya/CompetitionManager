@@ -49,7 +49,7 @@ class StartState implements StateInterface
             }
 
             $user = $context->getUser();
-            $user = $this->vkUserRepository->editState($user, VkBotState::START);
+            $user = $this->vkUserRepository->editState($user, VkBotState::START, $competition->id);
 
             $this->competitionNotificationRepository->firstOrCreate($competition->id, $user->id);
 
@@ -67,11 +67,11 @@ class StartState implements StateInterface
         });
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function execute(DialogContext $context, StateManager $stateManager): void
     {
-        $this->bot->sendMessage(
-            '⚠️ Выберете действие',
-            $context->getUserId(),
-        );
+        $this->enter($context, $stateManager);
     }
 }
