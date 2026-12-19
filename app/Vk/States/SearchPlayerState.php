@@ -49,24 +49,34 @@ class SearchPlayerState implements StateInterface
         });
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function execute(DialogContext $context, StateManager $stateManager): void
     {
         $competition = $context->getCompetition();
 
         $message = trim($context->getMessage());
+        $wordPattern = '[А-ЯЁа-яё]+(?:-[А-ЯЁа-яё]+)*';
         $words = preg_split('/\s+/', $message);
         if (count($words) < 2 || empty($message)) {
-            $this->bot->sendMessage('⚠️ Пожалуйста, введите ❗ИМЯ и ФАМИЛИЮ❗ спортсмена', $context->getUserId());
+            $this->bot->sendMessage('⚠️ Пожалуйста, введите ❗ИМЯ и ФАМИЛИЮ❗спортсмена', $context->getUserId());
+            return;
+        } elseif (!preg_match("/^{$wordPattern}(?:\s+{$wordPattern})*$/u", trim($message))) {
+            $this->bot->sendMessage('⚠️ Не удалось распознать запрос. Пожалуйста, напишите имя и фамилию спортсмена буквами', $context->getUserId());
             return;
         }
 
         $players = $this->playerRepository->getLikeName($message, $competition->id);
         if ($players->isEmpty()){
-            $this->bot->sendMessage('⚠️ Спортсмен не найден, введите ❗ИМЯ и ФАМИЛИЮ❗ еще раз', $context->getUserId());
+            $this->bot->sendMessage('⚠️ Спортсмен не найден, введите имя и фамилию еще раз', $context->getUserId());
             return;
         }
 
-        if($players->count() === 1) {
+        if ($players->count() > 6) {
+            $this->bot->sendMessage('⚠️ Ввеидите полное ФИО спортсмена', $context->getUserId());
+            return;
+        } elseif($players->count() === 1) {
             $player = $players->first();
 
             $message = $this->buildPlayerCard($player);

@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Coach;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class CoachRepository
@@ -22,9 +23,15 @@ class CoachRepository
 
     public function getLikeName(string $fullName, int $competitionId): Collection
     {
+        $words = preg_split('/\s+/u', trim($fullName), -1, PREG_SPLIT_NO_EMPTY);
+
         return Coach::query()
             ->where('competition_id', $competitionId)
-            ->where('full_name', 'like', "%$fullName%")
+            ->where(function (Builder $query) use ($words) {
+                foreach ($words as $word) {
+                    $query->where('full_name', 'regexp', "\\b{$word}\\b");
+                }
+            })
             ->get();
     }
 

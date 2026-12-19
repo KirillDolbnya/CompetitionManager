@@ -50,14 +50,21 @@ class SearchCoachState implements StateInterface
         });
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function execute(DialogContext $context, StateManager $stateManager): void
     {
         $competition = $context->getCompetition();
         $message = trim($context->getMessage());
 
+        $wordPattern = '[А-ЯЁа-яё]+(?:-[А-ЯЁа-яё]+)*';
         $words = preg_split('/\s+/', trim($message));
         if(count($words) < 2){
             $this->bot->sendMessage('⚠️ Пожалуйста, введите имя и фамилию тренера', $context->getUserId());
+            return;
+        } elseif (!preg_match("/^{$wordPattern}(?:\s+{$wordPattern})*$/u", trim($message))) {
+            $this->bot->sendMessage('⚠️ Не удалось распознать запрос. Пожалуйста, напишите имя и фамилию тренера буквами', $context->getUserId());
             return;
         }
 
@@ -67,7 +74,10 @@ class SearchCoachState implements StateInterface
             return;
         }
 
-        if($coaches->count() === 1){
+        if ($coaches->count() > 6) {
+            $this->bot->sendMessage('⚠️ Введите полное ФИО тренера', $context->getUserId());
+            return;
+        } elseif($coaches->count() === 1){
             $coach = $coaches->first();
             $players = $this->coachRepository->getPlayersAndRelation($coach->id, $competition->id);
             $callback = $this->getChunkCallback($coach->full_name);

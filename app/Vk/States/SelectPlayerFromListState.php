@@ -35,6 +35,9 @@ class SelectPlayerFromListState implements StateInterface
         $this->vkUserRepository->editState($user, VkBotState::SELECT_PLAYER);
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function execute(DialogContext $context, StateManager $stateManager): void
     {
         $playerId = $context->getPlayerId();
