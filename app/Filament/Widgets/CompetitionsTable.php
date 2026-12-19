@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Filament\Resources\Competitions\CompetitionResource;
 use App\Models\Competition;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -62,6 +63,10 @@ class CompetitionsTable extends TableWidget
                 //
             ])
             ->recordActions([
+                EditAction::make()
+                    ->url(fn ($record) => CompetitionResource::getUrl('edit', [
+                        'record' => $record,
+                    ])),
                 ViewAction::make()
                     ->url(fn ($record) => CompetitionResource::getUrl('view', [
                         'record' => $record,
