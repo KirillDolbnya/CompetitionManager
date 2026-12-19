@@ -30,7 +30,7 @@ class MenuState implements StateInterface
     public function execute(DialogContext $context, StateManager $stateManager): void
     {
         $this->bot->sendMessage(
-            '⚠️ Выберете действие',
+            '⚠️ Выберите действие',
             $context->getUserId()
         );
     }

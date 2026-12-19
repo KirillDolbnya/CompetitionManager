@@ -37,6 +37,9 @@ class SelectCoachFromListState implements StateInterface
         $this->vkUserRepository->editState($user, VkBotState::SELECT_COACH);
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function execute(DialogContext $context, StateManager $stateManager): void
     {
         $coachId = $context->getCoachId();

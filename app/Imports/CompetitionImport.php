@@ -90,8 +90,8 @@ class CompetitionImport implements ToCollection
 
         $cleanName = preg_replace('/\s+/', ' ', trim($fullName));
 
-        $wordPattern = '[А-ЯЁа-яё]+(?:-[А-ЯЁа-яё]+)?';
-        $pattern = "/^{$wordPattern} {$wordPattern}(?: {$wordPattern})?$/u";
+        $wordPattern = '[А-ЯЁа-яё]{1,}(?:-[А-ЯЁа-яё]+)*';
+        $pattern = "/^{$wordPattern}(?:\s+{$wordPattern}){1,4}$/u";
 
         return (bool) preg_match($pattern, $cleanName);
     }
