@@ -26,26 +26,9 @@ class CompetitionCleanupService
         }
 
         $competitions->each(function (Competition $competition): void {
-            $filePath = $competition->file_path;
-            $imagePath = $competition->image_path;
 
-            $pathsToDelete = array_filter([
-                $filePath,
-                $imagePath
-            ], fn ($value) => $value !== null);
 
-            if (!empty($pathsToDelete)) {
-                if (! Storage::disk('public')->delete($pathsToDelete)) {
-                    Log::error('Failed to delete competition file.', [
-                        'competition_id' => $competition->id,
-                        'files' => $pathsToDelete,
-                    ]);
-
-                    return;
-                }
-            }
-
-            $this->competitionRepository->delete($competition->id);
+            $this->competitionRepository->delete($competition);
         });
     }
 }

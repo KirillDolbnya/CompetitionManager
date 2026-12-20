@@ -18,36 +18,7 @@ class ViewCompetition extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make()
-                ->action(function (DeleteAction $action, Competition $record) {
-                    Cache::forget('currentCompetition');
-
-                    Cache::forget("attachment_{$record->id}");
-
-                    $filePath = $record->file_path;
-                    $imagePath = $record->image_path;
-
-                    $filePaths = array_filter([$filePath, $imagePath], fn ($file) => $file !== null);
-
-                    if (!empty($filePaths)) {
-                        if (! Storage::disk('public')->delete($filePaths)) {
-                            Log::error('Failed to delete competition file.', [
-                                'competition_id' => $record->id,
-                                'files' => $filePaths,
-                            ]);
-
-                            Notification::make()
-                                ->title('Не удалось удалить соревнования!')
-                                ->body('Соревнования не были удалены, повторите попытку!')
-                                ->danger()
-                                ->send();
-
-                            $action->halt();
-                        }
-                    }
-
-                    $record->delete();
-                })
+            DeleteAction::make(),
         ];
     }
 }

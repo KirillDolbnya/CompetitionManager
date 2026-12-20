@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
+use App\Observers\CompetitionObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
+#[ObservedBy([CompetitionObserver::class])]
 class Competition extends Model
 {
     protected $fillable = [
