@@ -20,9 +20,9 @@ class CompetitionRepository
         return Competition::query()->where('cleanup_at', '<=', $now)->get();
     }
 
-    public function delete(int $id): bool
+    public function delete(Competition $competition): bool
     {
-        return Competition::query()->where('id', $id)->delete();
+        return $competition->delete();
     }
 
     public function getCompetitionByEndAt(CarbonInterface $now, CompetitionNotificationStatus $notificationStatus): ?Competition

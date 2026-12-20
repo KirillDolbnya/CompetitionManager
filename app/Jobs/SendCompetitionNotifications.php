@@ -60,7 +60,7 @@ class SendCompetitionNotifications implements ShouldQueue, ShouldBeUnique
 
                     try {
                         $vkApiClient->sendMessage(
-                            "🏆 Соревнование «{$competitionName}» завершено! Спасибо за участие.",
+                            "🏆 Спасибо за участие в «{$competitionName}»! До встречи на следующих стартах.",
                             $user->vk_id,
                             $keyboard
                         );

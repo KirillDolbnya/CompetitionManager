@@ -53,7 +53,7 @@ class StartState implements StateInterface
 
             $this->competitionNotificationRepository->firstOrCreate($competition->id, $user->id);
 
-            $message = "🏆 Добро пожаловать на {$competition->name} соревнования";
+            $message = "🏆 Добро пожаловать на {$competition->name}!";
 
             $this->bot->sendMessage(
                 $message,

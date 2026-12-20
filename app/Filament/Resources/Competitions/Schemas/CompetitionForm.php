@@ -38,10 +38,12 @@ class CompetitionForm
                             ->label('Описание'),
 
                         FileUpload::make('image_path')
+                            ->fetchFileInformation(false)
                             ->label('Изображение')
                             ->disk('public')
                             ->image()
                             ->required()
+                            ->dehydrated(fn (?string $state, ?Competition $record): bool => $state !== $record?->image_path)
                             ->maxSize(1024),
 
                         FileUpload::make('file_path')
@@ -52,14 +54,18 @@ class CompetitionForm
                                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                             ])
                             ->maxSize(1024)
+                            ->dehydrated(fn (?string $state, ?Competition $record): bool => $state !== $record?->file_path)
                             ->required(),
+
                         DateTimePicker::make('start_at')
                             ->label('Начало соревнований')
                             ->required()
-                            ->minDate(now()->startOfDay())
                             ->timezone('Europe/Moscow')
+                            ->disabledOn('edit')
+                            ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                            ->minDate(fn (string $operation) => $operation === 'create' ? now()->startOfDay() : null)
                             ->rules([
-                                fn (Get $get): Closure => function (string $attribute, $value, Closure $fail) use ($get) {
+                                fn (Get $get, string $operation): Closure => function (string $attribute, $value, Closure $fail) use ($get, $operation) {
                                     $hasOverlap = Competition::query()
                                         ->where('start_at', '<=', $get('end_at'))
                                         ->where('end_at', '>=', $get('start_at'))
@@ -69,19 +75,21 @@ class CompetitionForm
                                         $fail('Даты проведения соревнований не могут пересекаться');
                                     }
                                 },
-                            ])
-                            ->before('end_at'),
+                            ], fn (string $operation): bool => $operation === 'create')
+                            ->before(fn (string $operation) => $operation === 'create' ? 'end_at' : null),
 
                         DateTimePicker::make('end_at')
                             ->label('Конец соревнований')
                             ->required()
                             ->timezone('Europe/Moscow')
-                            ->minDate(function (Get $get): ?Carbon {
+                            ->disabledOn('edit')
+                            ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                            ->minDate(function (Get $get, string $operation): ?Carbon {
                                 $start = $get('start_at');
 
-                                return $start ? Carbon::parse($start)->addHour() : null;
+                                return $start && $operation === 'create' ? Carbon::parse($start)->addHour() : null;
                             })
-                            ->after('start_at'),
+                            ->after(fn (string $operation) => $operation === 'create' ? 'start_at': null),
                     ]),
             ]);
     }
