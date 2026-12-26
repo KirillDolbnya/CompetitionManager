@@ -1,6 +1,6 @@
 services:
     app:
-        image: my-app:latest
+        image: vkbot-php:dev
         build:
             context: .
             args:
@@ -19,7 +19,7 @@ services:
                 condition: service_healthy
 
     scheduler:
-        image: my-app:latest
+        image: vkbot-php:dev
         volumes:
             - ./:/var/www
             - ./.docker/php/conf.d/app.ini:/usr/local/etc/php/conf.d/local.ini:ro
@@ -33,7 +33,7 @@ services:
                 condition: service_started
 
     queue:
-        image: my-app:latest
+        image: vkbot-php:dev
         volumes:
             - ./:/var/www
             - ./.docker/php/conf.d/app.ini:/usr/local/etc/php/conf.d/local.ini:ro

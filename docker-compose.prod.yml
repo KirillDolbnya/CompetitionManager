@@ -1,6 +1,6 @@
 services:
   app:
-    image: my-app:latest
+    image: vkbot-php:prod
     build:
       context: .
       dockerfile: Dockerfile.prod
@@ -15,7 +15,7 @@ services:
         condition: service_healthy
 
   queue:
-    image: my-app:latest
+    image: vkbot-php:prod
     restart: unless-stopped
     env_file:
       - .env
@@ -28,7 +28,7 @@ services:
 
 
   scheduler:
-    image: my-app:latest
+    image: vkbot-php:prod
     restart: unless-stopped
     env_file:
       - .env
