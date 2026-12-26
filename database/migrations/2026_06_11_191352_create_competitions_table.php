@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('description')->nullable();
             $table->string('image_path');
             $table->string('file_path');
+            $table->string('team_file_path')->nullable();
             $table->timestamp('start_at');
             $table->timestamp('end_at');
             $table->timestamp('cleanup_at');

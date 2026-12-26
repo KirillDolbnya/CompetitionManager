@@ -21,4 +21,9 @@ class DisciplineRepository
             'competition_id' => $competitionId
         ])->first();
     }
+
+    public function deleteAllByCompetitionId(int $competitionId): void
+    {
+        Discipline::query()->where('competition_id', $competitionId)->delete();
+    }
 }

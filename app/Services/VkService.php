@@ -6,6 +6,7 @@ use App\DTO\VkEventDTO;
 use App\Exceptions\VkApiException;
 use App\Repositories\VkUserRepository;
 use App\Vk\Bot;
+use App\Vk\Builders\KeyboardBuilder;
 use App\Vk\Context\DialogContext;
 use App\Vk\Middleware\EnsureCompetitionExists;
 use App\Vk\StateManager;
@@ -19,6 +20,7 @@ class VkService
     public function __construct(
         private readonly VkUserRepository $vkUserRepository,
         private readonly Bot $bot,
+        private readonly KeyboardBuilder $keyboardBuilder,
     )
     {
     }
@@ -50,7 +52,11 @@ class VkService
             ]);
 
             try {
-                $this->bot->sendMessage('Не удалось обработать запрос. Попробуйте позже', $vkUser->vk_id);
+                $keyboard = $this->keyboardBuilder
+                    ->textButton('Начать', 'start', 'primary')
+                    ->build();
+
+                $this->bot->sendMessage('Не удалось обработать запрос. Попробуйте позже', $vkUser->vk_id, $keyboard);
             }catch (VKApiException $e){
                 Log::error('Send message', [
                     'user_id' => $vkEventDTO->fromId,

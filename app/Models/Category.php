@@ -11,6 +11,7 @@ class Category extends Model
     protected $fillable = [
         'name',
         'number',
+        'is_team',
         'competition_id',
         'discipline_id'
     ];

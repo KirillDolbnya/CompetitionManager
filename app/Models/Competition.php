@@ -15,6 +15,7 @@ class Competition extends Model
         'description',
         'image_path',
         'file_path',
+        'team_file_path',
         'start_at',
         'end_at',
         'cleanup_at'

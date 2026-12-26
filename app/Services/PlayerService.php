@@ -32,4 +32,8 @@ class PlayerService
         $player->disciplines()->syncWithoutDetaching([$discipline->id]);
         $player->categories()->syncWithoutDetaching([$category->id]);
     }
+    public function attachPlayersToCategory(int $categoryId, array $playerIds): void
+    {
+        $this->playerRepository->attachPlayersToCategory($categoryId, $playerIds);
+    }
 }
