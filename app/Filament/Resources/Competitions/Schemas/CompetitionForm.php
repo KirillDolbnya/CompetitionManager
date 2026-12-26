@@ -57,6 +57,16 @@ class CompetitionForm
                             ->dehydrated(fn (?string $state, ?Competition $record): bool => $state !== $record?->file_path)
                             ->required(),
 
+                        FileUpload::make('team_file_path')
+                            ->label('Для командных')
+                            ->disk('public')
+                            ->acceptedFileTypes([
+                                'application/vnd.ms-excel',
+                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                            ])
+                            ->maxSize(1024)
+                            ->dehydrated(fn (?string $state, ?Competition $record): bool => $state !== $record?->team_file_path),
+
                         DateTimePicker::make('start_at')
                             ->label('Начало соревнований')
                             ->required()

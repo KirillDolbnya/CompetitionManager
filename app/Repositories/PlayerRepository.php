@@ -54,4 +54,41 @@ class PlayerRepository
     {
         return Player::findOrFail($id)->categories;
     }
+
+    public function attachPlayersToCategory(int $categoryId, array $playerIds): void
+    {
+        Player::query()->whereIn('id', $playerIds)->each(function (Player $player) use ($categoryId) {
+           $player->categories()->syncWithoutDetaching($categoryId);
+        });
+    }
+
+    public function deleteAllByCompetitionId(int $competitionId): void
+    {
+        Player::query()->where('competition_id', $competitionId)->delete();
+    }
+
+    public function deleteTeamOnlyByCompetition(int $competitionId): void
+    {
+        Player::query()->where('competition_id', $competitionId)
+            ->whereHas('categories', function (Builder $query) {
+                $query->where('is_team', true);
+            })
+            ->whereDoesntHave('categories', function (Builder $query): void {
+                $query->where('is_team', false);
+            })
+            ->delete();
+    }
+
+    public function getAllWithTeamCategoryByCompetitionId(int $competitionId): Collection
+    {
+        return Player::query()
+            ->where('competition_id', $competitionId)
+            ->whereHas('categories', fn ($q) => $q->where('is_team', true))
+            ->get();
+    }
+
+    public function detachPlayersFromTeamCategories(Player $player, array $categoryIds): void
+    {
+        $player->categories()->detach($categoryIds);
+    }
 }

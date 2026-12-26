@@ -53,4 +53,17 @@ class CoachRepository
 
         return $coachWithPlayers ? $coachWithPlayers->players : collect();
     }
+
+    public function deleteAllByCompetitionId(int $competitionId): void
+    {
+        Coach::query()->where('competition_id', $competitionId)->delete();
+    }
+
+    public function deleteDoesNotHavePLayersByCompetitionId(int $competitionId): void
+    {
+        Coach::query()
+            ->where('competition_id', $competitionId)
+            ->whereDoesntHave('players')
+            ->delete();
+    }
 }

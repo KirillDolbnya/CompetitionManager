@@ -5,6 +5,7 @@ namespace App\Services;
 use App\DTO\CategoryCreateDTO;
 use App\Models\Category;
 use App\Repositories\CategoryRepository;
+use Illuminate\Support\Collection;
 
 class CategoryService
 {
@@ -15,9 +16,13 @@ class CategoryService
     {
     }
 
-    public function __invoke(CategoryCreateDTO $categoryCreateDTO): Category
+    public function create(CategoryCreateDTO $categoryCreateDTO): Category
     {
-        return $this->categoryRepository->create($categoryCreateDTO->name, $categoryCreateDTO->number, $categoryCreateDTO->competitionId, $categoryCreateDTO->disciplineId);
+        return $this->categoryRepository->create($categoryCreateDTO->name, $categoryCreateDTO->number, $categoryCreateDTO->isTeam, $categoryCreateDTO->competitionId, $categoryCreateDTO->disciplineId);
     }
 
+    public function get(int $competitionId, array $categoryWords): Collection
+    {
+        return $this->categoryRepository->getByName($competitionId, $categoryWords);
+    }
 }

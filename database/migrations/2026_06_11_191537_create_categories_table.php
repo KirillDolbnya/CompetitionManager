@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->integer('number');
+            $table->boolean('is_team')->default(false);
             $table->foreignId('discipline_id')->constrained('disciplines')->cascadeOnDelete();
             $table->foreignId('competition_id')->constrained('competitions')->cascadeOnDelete();
             $table->timestamps();

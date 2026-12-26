@@ -2,8 +2,12 @@
 
 namespace App\DTO;
 
-class CoachCreateDTO
+readonly class CoachCreateDTO
 {
-    public string $fullName;
-    public int $competitionId;
+    public function __construct(
+        public string $fullName,
+        public int $competitionId,
+    )
+    {
+    }
 }

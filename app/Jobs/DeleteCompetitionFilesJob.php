@@ -21,6 +21,7 @@ class DeleteCompetitionFilesJob implements ShouldQueue
      */
     public function __construct(
         public readonly ?string $filePath,
+        public readonly ?string $teamFilePath,
         public readonly ?string $imagePath
     )
     {
@@ -33,7 +34,7 @@ class DeleteCompetitionFilesJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $files = array_filter([$this->filePath, $this->imagePath], fn ($file) => $file !== null);
+        $files = array_filter([$this->filePath, $this->teamFilePath, $this->imagePath], fn ($file) => $file !== null);
 
         if (!empty($files)) {
             if (!Storage::disk('public')->delete($files)) {

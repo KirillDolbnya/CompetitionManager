@@ -7,6 +7,8 @@ use App\DTO\CoachCreateDTO;
 use App\DTO\DisciplineCreateDTO;
 use App\DTO\PlayerCreateDTO;
 use App\Enums\DisciplineType;
+use App\Enums\ImportFileType;
+use App\Enums\TeamDisciplineType;
 use App\Exceptions\CompetitionImportException;
 use App\Models\Category;
 use App\Models\Discipline;
@@ -25,11 +27,11 @@ class CompetitionImport implements ToCollection
     * @param Collection $collection
     */
 
+    private const string CATEGORY_MARKER = 'лет';
     private const int INDEX_CATEGORY = 0;
     private const int INDEX_PLAYER_NUMBER = 0;
     private const int INDEX_PLAYER_NAME = 1;
     private const int INDEX_COACH_NAME = 9;
-
     private array $errors = [];
     private Discipline|null $currentDiscipline = null;
     private Category|null $currentCategory = null;
@@ -59,24 +61,35 @@ class CompetitionImport implements ToCollection
             }
 
             if (!empty($this->errors)) {
-                throw new CompetitionImportException($this->errors);
+                throw new CompetitionImportException(ImportFileType::Main, $this->errors);
             }
         });
     }
 
-    private function isCategoryRow(mixed $item): bool
+    private function isCategoryRow(Collection $item): bool
     {
-      if ($item[self::INDEX_CATEGORY] !== null && is_string($item[self::INDEX_CATEGORY]) && $item->skip(1)->every(fn($value) => $value === null)) {
+      if ($item[self::INDEX_CATEGORY] !== null && mb_stripos($item[self::INDEX_CATEGORY], self::CATEGORY_MARKER) !== false && is_string($item[self::INDEX_CATEGORY]) && $item->skip(1)->every(fn($value) => $value === null)) {
           return true;
       }
 
         return false;
     }
 
-    private function isPlayerRow(mixed $item): bool
+    private function isPlayerRow(Collection $item): bool
     {
         if (is_int($item[self::INDEX_PLAYER_NUMBER]) && ($item[self::INDEX_PLAYER_NAME] !== null || $item[self::INDEX_COACH_NAME] !== null)) {
             return true;
+        }
+
+        return false;
+    }
+
+    private function isTeamCategory(string $category): bool
+    {
+        foreach (TeamDisciplineType::cases() as $discipline) {
+            if (mb_stripos($category, $discipline->value) !== false) {
+                return true;
+            }
         }
 
         return false;
@@ -88,7 +101,7 @@ class CompetitionImport implements ToCollection
             return false;
         }
 
-        $cleanName = preg_replace('/\s+/', ' ', trim($fullName));
+        $cleanName = trim((string) preg_replace('/[\p{Z}\s]+/u', ' ', $fullName));
 
         $wordPattern = '[А-ЯЁа-яё]{1,}(?:-[А-ЯЁа-яё]+)*';
         $pattern = "/^{$wordPattern}(?:\s+{$wordPattern}){1,4}$/u";
@@ -96,7 +109,7 @@ class CompetitionImport implements ToCollection
         return (bool) preg_match($pattern, $cleanName);
     }
 
-    private function processCategory(mixed $item, int $rowNumber): void
+    private function processCategory(Collection $item, int $rowNumber): void
     {
         $rowErrors = [];
         $rowNumber += 1;
@@ -105,6 +118,8 @@ class CompetitionImport implements ToCollection
         $this->currentDiscipline = null;
 
         $categoryFullName = trim($item[self::INDEX_CATEGORY]);
+
+        $isTeam  = $this->isTeamCategory($categoryFullName);
 
         preg_match('/^\d+/', $categoryFullName, $match);
         $code = $match[0] ?? null;
@@ -143,23 +158,21 @@ class CompetitionImport implements ToCollection
             return;
         }
 
-        $disciplineDTO = new DisciplineCreateDTO();
-        $disciplineDTO->competitionId = $this->competition_id;
-        $disciplineDTO->name = $disciplineName;
+        $disciplineDTO = new DisciplineCreateDTO($disciplineName, $this->competition_id);
         $this->currentDiscipline = ($this->disciplineService)($disciplineDTO);
 
-        $categoryDTO = new CategoryCreateDTO();
-        $categoryDTO->name = $categoryName;
-        $categoryDTO->number = $categoryNumber;
-        $categoryDTO->competitionId = $this->competition_id;
-        $categoryDTO->disciplineId = $this->currentDiscipline->id;
-        $this->currentCategory = ($this->categoryService)($categoryDTO);
+        $categoryDTO = new CategoryCreateDTO($categoryName, $categoryNumber, $isTeam, $this->competition_id, $this->currentDiscipline->id);
+        $this->currentCategory = $this->categoryService->create($categoryDTO);
     }
 
-    private function processPlayer(mixed $item, int $rowNumber): void
+    private function processPlayer(Collection $item, int $rowNumber): void
     {
         $rowErrors = [];
         $rowNumber += 1;
+
+        if ($this->currentCategory !== null && $this->currentCategory->is_team === true) {
+            return;
+        }
 
         $coachName = $item[self::INDEX_COACH_NAME] ?? '';
         $playerName = $item[self::INDEX_PLAYER_NAME] ?? '';
@@ -180,15 +193,10 @@ class CompetitionImport implements ToCollection
             return;
         }
 
-        $coachDTO = new CoachCreateDTO();
-        $coachDTO->competitionId = $this->competition_id;
-        $coachDTO->fullName = Str::title(trim($coachName));
+        $coachDTO = new CoachCreateDTO(Str::title(trim(preg_replace('/[\p{Z}\s]+/u', ' ', $coachName))), $this->competition_id);
         $coach = ($this->coachService)($coachDTO);
 
-        $playerDTO = new PlayerCreateDTO();
-        $playerDTO->fullName = Str::title(trim($playerName));
-        $playerDTO->competitionId = $this->competition_id;
-        $playerDTO->coachId = $coach->id;
+        $playerDTO = new PlayerCreateDTO(Str::title(trim(preg_replace('/[\p{Z}\s]+/u', ' ', $playerName))), $this->competition_id, $coach->id);
         $player = ($this->playerService)($playerDTO);
 
         if ($coach->id !== $player->coach->id) {
